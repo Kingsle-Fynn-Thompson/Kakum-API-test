@@ -1,19 +1,24 @@
 package com.kakum.lodge.apitests;
 
 import io.qameta.allure.restassured.AllureRestAssured;
+import io.qameta.allure.Allure;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.BeforeAll;
+import org.hamcrest.Matcher;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Properties;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyOrNullString;
@@ -24,17 +29,26 @@ import static org.hamcrest.Matchers.emptyOrNullString;
  */
 abstract class BaseApiTest {
 
+    static final String CABIN_NAME = "Test Cabin";
+    static final String GUEST_NAME = "Ama Mensah";
+    static final String PHONE = "0241234567";
+    static final String BAD_PHONE = "abc";
     static final long UNKNOWN_ID = 999999;
     static final LocalDate CHECK_IN = LocalDate.now().plusDays(60);
     static final LocalDate CHECK_OUT = CHECK_IN.plusDays(3);
     static final double RATE = 300.00;
 
+    private static final String DEFAULT_BASE_URL = loadDefaultBaseUrl();
+
+    static {
+        RestAssured.baseURI = System.getProperty("baseUrl",
+                System.getenv().getOrDefault("BASE_URL", DEFAULT_BASE_URL));
+        RestAssured.replaceFiltersWith(new AllureRestAssured());
+    }
+
     @BeforeAll
     static void configure() {
-        RestAssured.baseURI = System.getProperty("baseUrl",
-                System.getenv().getOrDefault("BASE_URL", "http://localhost:8080"));
-        // Attaches each request and response to the Allure report.
-        RestAssured.replaceFiltersWith(new AllureRestAssured());
+        Allure.parameter("baseUrl", RestAssured.baseURI);
     }
 
     static Map<String, Object> cabin(String name, int sleeps, double rate) {
@@ -51,8 +65,8 @@ abstract class BaseApiTest {
         body.put("checkIn", from.toString());
         body.put("checkOut", to.toString());
         body.put("guests", 2);
-        body.put("guestName", "Ama Mensah");
-        body.put("phone", "0241234567");
+        body.put("guestName", GUEST_NAME);
+        body.put("phone", PHONE);
         return body;
     }
 
@@ -63,8 +77,14 @@ abstract class BaseApiTest {
         return body;
     }
 
+    static String legacyStay(long cabinId, LocalDate from, LocalDate to, String guest) {
+        return """
+                {"cabinId":%d,"checkIn":"%s","checkOut":"%s","guests":2,"guestName":"%s","phone":"%s"}
+                """.formatted(cabinId, from, to, guest, PHONE);
+    }
+
     static int newCabin() {
-        return given().contentType(ContentType.JSON).body(cabin("Test Cabin", 4, RATE))
+        return given().contentType(ContentType.JSON).body(cabin(CABIN_NAME, 4, RATE))
                 .when().post("/api/cabins")
                 .then().statusCode(201)
                 .extract().path("id");
@@ -79,6 +99,16 @@ abstract class BaseApiTest {
                 .when().post("/api/cabins/{id}/bookings", cabinId);
     }
 
+    static Response book(long cabinId, String key, String body) {
+        return given().contentType(ContentType.JSON).header("Idempotency-Key", key).body(body)
+                .when().post("/api/cabins/{id}/bookings", cabinId);
+    }
+
+    static Response legacyBook(long cabinId, LocalDate from, LocalDate to, String guest) {
+        return given().contentType(ContentType.JSON).body(legacyStay(cabinId, from, to, guest))
+                .when().post("/api/bookings");
+    }
+
     static int newBooking(int cabinId) {
         return book(cabinId, newKey(), stay(CHECK_IN, CHECK_OUT))
                 .then().statusCode(201)
@@ -90,7 +120,7 @@ abstract class BaseApiTest {
         return response.then()
                 .statusCode(status)
                 .contentType(ContentType.JSON)
-                .body(matchesJsonSchemaInClasspath("schemas/" + schema + ".json"));
+                .body(contractMatcher(schema));
     }
 
     static ValidatableResponse assertError(Response response, int status, String reason) {
@@ -98,5 +128,28 @@ abstract class BaseApiTest {
                 .body("status", equalTo(status))
                 .body("error", equalTo(reason))
                 .body("message", not(emptyOrNullString()));
+    }
+
+    private static Matcher<?> contractMatcher(String schema) {
+        return switch (schema) {
+            case "booking" -> Contract.schema("BookingResponse");
+            case "booking-list" -> Contract.listOf("BookingResponse");
+            case "cabin" -> Contract.schema("CabinResponse");
+            case "cabin-list" -> Contract.listOf("CabinResponse");
+            case "availability" -> Contract.schema("AvailabilityResponse");
+            case "history" -> Contract.schema("BookingHistoryResponse");
+            case "error" -> Contract.schema("ApiError");
+            default -> throw new IllegalArgumentException("Unknown contract schema: " + schema);
+        };
+    }
+
+    private static String loadDefaultBaseUrl() {
+        try (InputStream input = BaseApiTest.class.getResourceAsStream("/test.properties")) {
+            Properties properties = new Properties();
+            properties.load(input);
+            return properties.getProperty("baseUrl");
+        } catch (IOException e) {
+            throw new UncheckedIOException("Could not load test.properties", e);
+        }
     }
 }

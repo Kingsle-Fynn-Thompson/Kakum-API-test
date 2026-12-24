@@ -5,10 +5,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.kakum.lodge.apitests.ErrorAssertions.assertErrorShape;
-import static com.kakum.lodge.apitests.TestData.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class BookingHistoryEndpointTest extends BaseApiTest {
 

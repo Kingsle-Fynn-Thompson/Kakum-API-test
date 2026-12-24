@@ -5,10 +5,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static com.kakum.lodge.apitests.ErrorAssertions.assertErrorShape;
-import static com.kakum.lodge.apitests.TestData.*;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.hamcrest.MatcherAssert.assertThat;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class ContractTest extends BaseApiTest {
 
@@ -25,9 +24,9 @@ class ContractTest extends BaseApiTest {
     @DisplayName("CON-2 Booking responses match the OpenAPI spec")
     void bookingResponsesMatchTheSpec() {
         int cabin = newCabin();
-        TestData.book(cabin, newKey(), TestData.stay(START, START.plusDays(2), "Ama Mensah")).then()
+        book(cabin, newKey(), stay(CHECK_IN, CHECK_IN.plusDays(2))).then()
                 .statusCode(201).body(Contract.schema("BookingResponse"));
-        legacyBook(cabin, START.plusDays(10), START.plusDays(12), "Yaw Asante").then()
+        legacyBook(cabin, CHECK_IN.plusDays(10), CHECK_IN.plusDays(12), "Yaw Asante").then()
                 .statusCode(201).body(Contract.schema("BookingResponse"));
 
         given().queryParam("cabinId", cabin).when().get("/api/bookings").then()
@@ -40,7 +39,7 @@ class ContractTest extends BaseApiTest {
         int cabin = newCabin();
         newBooking(cabin);
 
-        given().queryParam("from", START.toString()).queryParam("to", START.plusDays(1).toString())
+        given().queryParam("from", CHECK_IN.toString()).queryParam("to", CHECK_IN.plusDays(1).toString())
                 .when().get("/api/cabins/" + cabin + "/availability").then()
                 .statusCode(200).body(Contract.schema("AvailabilityResponse"));
     }
@@ -57,6 +56,7 @@ class ContractTest extends BaseApiTest {
     @Test
     @DisplayName("CON-5 The contract check rejects a wrong body")
     void theContractCheckRejectsAWrongBody() {
-        assertThat("a text id must not pass", !Contract.schema("CabinResponse").matches("{\"id\":\"one\"}"));
+        assertFalse(Contract.schema("CabinResponse").matches("{\"id\":\"one\"}"),
+                "a text id must not pass");
     }
 }

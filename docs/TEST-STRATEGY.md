@@ -23,7 +23,7 @@ REST Assured 5.5.0 and JUnit 5 (automated suite), Postman (exploration), Allure 
 
 ## How to run
 1. Start the API on port 8080.
-2. Run `mvn test`. Set `BASE_URL` to test another address.
+2. Run `mvn clean test`. Set `BASE_URL` or `-DbaseUrl` to test another address.
 
 ## Test data
 Each test creates its own cabin. Default cabin: sleeps 4, rate 300.00. Default stay: check-in today + 60 days, 3 nights, 2 guests, "Ama Mensah", phone 0241234567. Unknown id: 999999.
@@ -54,6 +54,7 @@ Every JSON response is checked for status, content type and schema (`src/test/re
 | SAFE-5 | Book a stay containing an existing one | 409 CABIN_UNAVAILABLE |
 | SAFE-6 | Check in on another stay's check-out day | 201 |
 | SAFE-7 | Book without Idempotency-Key | 400 |
+| SAFE-7b | Book with an empty JSON body | 400, fields named. Disabled, known defect |
 | SAFE-8 | guests 0, blank name, phone "abc" | 400, fields named |
 | SAFE-9 | Check-out before check-in | 400 |
 | SAFE-10 | Book unknown cabin | 404 |
@@ -74,5 +75,5 @@ Every JSON response is checked for status, content type and schema (`src/test/re
 | AVL-4 | Availability of unknown cabin | 404 |
 | HIS-1 | Cancel, then get history | 200, CREATED then CANCELLED |
 | HIS-2 | History of unknown booking | 404 |
-| KD-1 | POST /api/bookings over an existing stay | Should be 409. Disabled, known defect |
-| KD-2 | PUT a booking onto another | Should be 409. Disabled, known defect |
+| BKG-12 | POST /api/bookings over an existing stay | Should be 409. Disabled, known defect |
+| BKG-13 | PUT a booking onto another | Should be 409. Disabled, known defect |

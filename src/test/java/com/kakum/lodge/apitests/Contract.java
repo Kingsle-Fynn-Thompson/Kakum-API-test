@@ -32,11 +32,14 @@ final class Contract {
     }
 
     private static Matcher<?> build(ObjectNode root) {
+        String schemaName = root.get("$ref") != null
+                ? root.get("$ref").asText()
+                : "array";
         try (InputStream spec = Contract.class.getResourceAsStream("/openapi.yaml")) {
             root.set("components", new ObjectMapper(new YAMLFactory()).readTree(spec).get("components"));
             return matchesJsonSchema(JSON.writeValueAsString(root));
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new UncheckedIOException("Could not load OpenAPI schema " + schemaName, e);
         }
     }
 }

@@ -6,17 +6,16 @@ application.
 
 ## Current status
 
-The test suite currently runs 64 tests:
+The test suite currently runs 51 tests:
 
-- 59 passed
-- 5 skipped
+- 48 passed
+- 3 skipped
 - 0 failures
 - 0 errors
 
 The skipped tests document API behavior that is not yet implemented:
 
-- 2 original `/api/bookings` overlap checks
-- 2 booking endpoint overlap checks
+- 2 `/api/bookings` overlap checks
 - 1 empty-body validation check
 
 ## Run locally
@@ -30,6 +29,15 @@ From the API repository, build and start the application:
 mvn package -DskipTests
 java -jar target\cabins-api-1.0.0.jar
 ```
+
+On Linux or macOS:
+
+```bash
+java -jar target/cabins-api-1.0.0.jar
+```
+
+The workflow checks out the API repository's `main` branch and builds the
+`cabins-api-1.0.0.jar` artifact.
 
 In a separate terminal, from this test repository:
 
