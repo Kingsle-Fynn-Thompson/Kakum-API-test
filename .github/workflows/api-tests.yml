@@ -1,0 +1,51 @@
+name: API tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the API under test
+        uses: actions/checkout@v4
+        with:
+          repository: Kingsle-Fynn-Thompson/Spring-Web-Kakum
+          ref: main
+          path: api
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: api/pom.xml
+
+      - name: Build and start the API
+        run: |
+          mvn -B -q -f api/pom.xml package -DskipTests
+          nohup java -jar api/target/cabins-api-1.0.0.jar > api.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8080/api/cabins > /dev/null && exit 0
+            sleep 2
+          done
+          cat api.log
+          exit 1
+
+      - name: Build the test image
+        run: docker build -t kakum-api-tests .
+
+      - name: Run the tests
+        run: docker run --rm --network host -e BASE_URL=http://localhost:8080 -v "$PWD/out:/out" kakum-api-tests
+
+      - name: Publish the Allure report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: |
+            out/
+            api.log
