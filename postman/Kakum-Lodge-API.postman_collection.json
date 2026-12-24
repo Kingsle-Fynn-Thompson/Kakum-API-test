@@ -1,0 +1,461 @@
+{
+ "info": {
+  "name": "Kakum Lodge API",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "variable": [
+  {
+   "key": "baseUrl",
+   "value": "http://localhost:8080"
+  }
+ ],
+ "item": [
+  {
+   "name": "List cabins",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/cabins"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Create cabin",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"name\": \"Postman Cabin\", \"sleeps\": 4, \"nightlyRate\": 300}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 201', () => pm.response.to.have.status(201));",
+       "pm.collectionVariables.set('cabinId', pm.response.json().id);"
+      ]
+     }
+    },
+    {
+     "listen": "prerequest",
+     "script": {
+      "exec": [
+       "const d = n => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);",
+       "pm.collectionVariables.set('from', d(60)); pm.collectionVariables.set('to', d(63));",
+       "pm.collectionVariables.set('key', pm.variables.replaceIn('{{$guid}}'));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Get cabin",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Update cabin",
+   "request": {
+    "method": "PUT",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"name\": \"Postman Cabin\", \"sleeps\": 4, \"nightlyRate\": 300}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Unknown cabin",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/cabins/999999"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 404', () => pm.response.to.have.status(404));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Invalid cabin",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"name\":\"\",\"sleeps\":0,\"nightlyRate\":-1}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 400', () => pm.response.to.have.status(400));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Book cabin",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Idempotency-Key",
+      "value": "{{key}}"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}/bookings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 201', () => pm.response.to.have.status(201));",
+       "pm.collectionVariables.set('bookingId', pm.response.json().id);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Retry same booking",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Idempotency-Key",
+      "value": "{{key}}"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}/bookings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Overlap rejected",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     },
+     {
+      "key": "Idempotency-Key",
+      "value": "{{$guid}}"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}/bookings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 409', () => pm.response.to.have.status(409));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Missing key",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}/bookings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\"}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 400', () => pm.response.to.have.status(400));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Availability",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}/availability?from={{from}}&to={{to}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Get booking",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/bookings/{{bookingId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "List bookings",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/bookings?cabinId={{cabinId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Update booking",
+   "request": {
+    "method": "PUT",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/bookings/{{bookingId}}",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\",\"cabinId\":{{cabinId}}}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Cancel booking",
+   "request": {
+    "method": "DELETE",
+    "header": [],
+    "url": "{{baseUrl}}/api/bookings/{{bookingId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 204', () => pm.response.to.have.status(204));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Cancelled booking is gone",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/bookings/{{bookingId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 404', () => pm.response.to.have.status(404));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "History",
+   "request": {
+    "method": "GET",
+    "header": [],
+    "url": "{{baseUrl}}/api/bookings/{{bookingId}}/history"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 200', () => pm.response.to.have.status(200));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Create booking (old route)",
+   "request": {
+    "method": "POST",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "url": "{{baseUrl}}/api/bookings",
+    "body": {
+     "mode": "raw",
+     "raw": "{\"checkIn\":\"{{from}}\",\"checkOut\":\"{{to}}\",\"guests\":2,\"guestName\":\"Ama Mensah\",\"phone\":\"0241234567\",\"cabinId\":{{cabinId}}}"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 201', () => pm.response.to.have.status(201));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "Delete cabin",
+   "request": {
+    "method": "DELETE",
+    "header": [],
+    "url": "{{baseUrl}}/api/cabins/{{cabinId}}"
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "exec": [
+       "pm.test('status 204', () => pm.response.to.have.status(204));"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

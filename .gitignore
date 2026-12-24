@@ -1,0 +1,8 @@
+target/
+out/
+api/
+.allure/
+.idea/
+.vscode/
+*.iml
+allure-results/
