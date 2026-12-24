@@ -2,6 +2,7 @@ target/
 out/
 api/
 .allure/
+api.log
 .idea/
 .vscode/
 *.iml
